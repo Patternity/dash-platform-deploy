@@ -1,0 +1,23 @@
+{
+  "name": "dash-platform-setup-identity",
+  "private": true,
+  "description": "One-time setup from a recovery phrase: fund an identity, register DPNS names and add a deploy key, with pshenmic's Dash SDKs",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "bin": {
+    "setup-identity": "setup-identity.mjs"
+  },
+  "dependencies": {
+    "@scure/bip32": "2.5.0",
+    "@scure/bip39": "2.5.0",
+    "dash-core-sdk": "1.1.7",
+    "dash-platform-sdk": "1.7.0",
+    "pshenmic-dpp": "2.1.1"
+  },
+  "scripts": {
+    "check": "node --check setup-identity.mjs"
+  }
+}

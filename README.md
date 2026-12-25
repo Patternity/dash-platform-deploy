@@ -13,7 +13,9 @@ for unchanged content, deploy keys limited to publishing, and verification after
 ## Quick start (testnet)
 
 You need Node.js 22 or newer, a Dash identity with Platform credits, and a DPNS name it owns
-([Identity and keys](docs/SECURITY.md#identity-and-keys)).
+([Identity and keys](docs/SECURITY.md#identity-and-keys)). If you have none yet,
+[tools/setup-identity](tools/setup-identity/README.md) sets everything up in one run from a recovery
+phrase and a deposit: identity, names, a deploy key, and the GitHub secrets.
 
 ```sh
 npx --yes github:Patternity/dash-platform-deploy validate ./dist --name yourname
