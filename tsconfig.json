@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "types": ["node"],
+    "paths": {
+      "@dash-sites/core": ["./vendor/dash-sites/core/src/index.ts"],
+      "@dash-sites/core/*": ["./vendor/dash-sites/core/src/*.ts"]
+    }
+  },
+  "include": ["src", "test", "vendor/dash-sites/cli"]
+}

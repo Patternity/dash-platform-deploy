@@ -1,0 +1,57 @@
+name: Deploy to Dash Platform
+description: Publish a static website to Dash Platform under a DPNS name (Dash Sites protocol), verified after publishing.
+author: Patternity
+branding:
+  icon: upload-cloud
+  color: blue
+inputs:
+  directory:
+    description: Folder to publish. Defaults to "directory" in dash-platform-deploy.json, then dist.
+    required: false
+  name:
+    description: DPNS label the site is published under (alice for alice.dash). Defaults to "name" in dash-platform-deploy.json.
+    required: false
+  network:
+    description: testnet or mainnet. Defaults to the settings file, then testnet.
+    required: false
+  identity-id:
+    description: Identity that owns the name.
+    required: false
+  private-key:
+    description: WIF of a deploy key (see "dash-platform-deploy key create"). Pass it from a secret; it is masked in logs.
+    required: false
+  max-cost:
+    description: The most this deploy may spend, in DASH. Required on mainnet.
+    required: false
+  dry-run:
+    description: Do everything except pay. Pull requests can only run with dry-run.
+    required: false
+    default: 'false'
+  force:
+    description: Publish even when the name already shows exactly this content.
+    required: false
+    default: 'false'
+  prune:
+    description: After publishing, delete chunks of releases before the one replaced.
+    required: false
+  build:
+    description: Run the "build" command from dash-platform-deploy.json first.
+    required: false
+    default: 'false'
+  config:
+    description: Settings file. Defaults to dash-platform-deploy.json.
+    required: false
+outputs:
+  status:
+    description: published, unchanged or dry-run
+  url:
+    description: Address the site opens on
+  content:
+    description: Content URI the name points at (dash-manifest:v1:...)
+  revision:
+    description: Site record revision after publishing
+  spent:
+    description: Credits spent, in DASH
+runs:
+  using: node24
+  main: dist/action.mjs

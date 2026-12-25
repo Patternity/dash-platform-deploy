@@ -1,0 +1,34 @@
+{
+  "name": "dash-platform-deploy",
+  "version": "0.1.0",
+  "description": "Publish a static website to Dash Platform under a DPNS name, from a terminal or GitHub Actions",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "dash-platform-deploy": "dist/dash-platform-deploy.mjs"
+  },
+  "scripts": {
+    "build": "node scripts/bundle.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:bundle": "node scripts/check-bundle.mjs"
+  },
+  "dependencies": {
+    "@dashevo/evo-sdk": "5.1.2",
+    "@dashevo/x11-hash-js": "1.0.2",
+    "@noble/hashes": "^2.4.0",
+    "@noble/secp256k1": "^3.2.0",
+    "@scure/base": "^1.2.1",
+    "brotli": "2.1.0",
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dash-platform-deploy settings",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "description": "DPNS label the site is published under, e.g. alice for alice.dash" },
+    "network": { "enum": ["testnet", "mainnet"] },
+    "directory": { "type": "string", "description": "Folder to publish" },
+    "build": { "type": "string", "description": "Command that builds the folder; run with deploy --build" },
+    "exclude": { "type": "array", "items": { "type": "string", "pattern": "^/" }, "description": "Site paths not to publish (globs: * within a segment, ** across)" },
+    "elsewhere": {
+      "type": "array",
+      "description": "Files kept outside Platform: only their size and SHA-256 are stored, browsers fetch them from the places and check them",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["match", "places"],
+        "properties": {
+          "match": { "type": "string", "pattern": "^/", "description": "Glob over the folder, or an exact path (kept elsewhere even when the folder lacks it)" },
+          "places": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^(https|ipfs)://" }, "description": "{path} is replaced by the site path" }
+        }
+      }
+    },
+    "spa": { "type": "boolean", "description": "Serve /index.html for unknown paths" },
+    "maxCost": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "The most one deploy may spend, in DASH; required on mainnet" },
+    "prune": { "type": "boolean", "description": "Delete chunks of older releases after publishing" }
+  }
+}

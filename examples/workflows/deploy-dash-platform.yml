@@ -1,0 +1,45 @@
+# Publishes the built site to Dash Platform when a release is published or on demand.
+# Secrets: DASH_IDENTITY_ID and DASH_DEPLOY_KEY (a key from "dash-platform-deploy key create",
+# limited to Dash Sites with its own budget and expiry). Keep them in a protected environment.
+name: Deploy to Dash Platform
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Estimate only, do not pay
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dash-platform-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dash-platform
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      - name: Deploy to Dash Platform
+        uses: Patternity/dash-platform-deploy@v1
+        with:
+          directory: dist
+          name: example
+          network: testnet
+          identity-id: ${{ secrets.DASH_IDENTITY_ID }}
+          private-key: ${{ secrets.DASH_DEPLOY_KEY }}
+          max-cost: '0.05'
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run || 'false' }}
