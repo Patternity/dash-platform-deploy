@@ -128,8 +128,15 @@ export async function deploy(ctx: Context, options: DeployOptions): Promise<Depl
   const reader = await connectReader(ctx.network);
   const est = await estimateDeploy(reader, ctx.network, name, site.bundle);
   const base = { network: ctx.network, name: `${est.label}.dash`, url: siteUrl(est.label.toLowerCase(), ctx.network), content: est.content, previousContent: est.currentContent ?? null };
-  if (!est.registered) throw new DeployError(`${est.label}.dash is not registered on ${ctx.network}; register it in a wallet first`, 'unregistered');
   const estimated = est.credits !== undefined ? formatDash(est.credits) : 'unknown';
+  if (!est.registered) {
+    // A dry run still answers what publishing would cost, which helps decide before buying a name
+    if (options.dryRun) {
+      ctx.log(`warning: ${est.label}.dash is not registered on ${ctx.network}; register it in a wallet before a real deploy (estimated first publish ${estimated})`);
+      return { ...base, status: 'dry-run', estimatedCost: estimated, problems: [`${est.label}.dash is not registered on ${ctx.network}`] };
+    }
+    throw new DeployError(`${est.label}.dash is not registered on ${ctx.network}; register it in a wallet first`, 'unregistered');
+  }
   ctx.log(`${est.label}.dash on ${ctx.network}: ${est.missing.length} chunks to upload, ${est.reused} already stored, estimated cost ${estimated}`);
 
   if (est.unchanged && !options.force) {

@@ -121,6 +121,18 @@ describe('deploy command safety', () => {
     expect((await commands.deploy(ctx, { yes: true, dryRun: true, force: false, untrusted: 'the pull_request event' })).status).toBe('dry-run');
   });
 
+  it('answers a dry run for a name that is not registered yet, and refuses to pay for it', async () => {
+    const platform = new MemoryPlatform();
+    vi.doMock('../src/platform.js', async (importOriginal) => ({ ...(await importOriginal<object>()), connectReader: async () => platform.as('owner') }));
+    vi.resetModules();
+    const commands = await import('../src/commands.js');
+    const ctx = { config: {}, network: 'testnet' as const, directory: dir, name: 'nobody', log: () => {} };
+    const dry = await commands.deploy(ctx, { yes: true, dryRun: true, force: false });
+    expect(dry.status).toBe('dry-run');
+    expect(dry.problems?.[0]).toMatch(/not registered/);
+    await expect(commands.deploy(ctx, { yes: true, dryRun: false, force: false })).rejects.toThrow(/not registered/);
+  });
+
   it('needs a spending limit on mainnet and a terminal or --yes to pay', async () => {
     const platform = new MemoryPlatform();
     platform.registerName('alice', 'owner');

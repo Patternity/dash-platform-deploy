@@ -1,6 +1,6 @@
 {
   "name": "dash-platform-deploy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Publish a static website to Dash Platform under a DPNS name, from a terminal or GitHub Actions",
   "license": "MIT",
   "type": "module",

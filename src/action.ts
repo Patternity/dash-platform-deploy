@@ -82,7 +82,7 @@ async function main(): Promise<void> {
   if (result.remainingKeyBudget) rows.push(['Deploy key budget left', result.remainingKeyBudget]);
   if (result.verified !== undefined) rows.push(['Verified from Platform', result.verified ? 'yes' : 'no']);
   summary(`### Dash Platform deploy\n\n| | |\n| --- | --- |\n${rows.map(([k, v]) => `| ${k} | ${v} |`).join('\n')}\n`);
-  for (const problem of result.problems ?? []) console.log(`::error::verify: ${problem}`);
+  for (const problem of result.problems ?? []) console.log(result.status === 'dry-run' ? `::warning::${problem}` : `::error::verify: ${problem}`);
   if (result.status === 'published' && result.verified === false) process.exitCode = 1;
 }
 
