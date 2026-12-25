@@ -30,6 +30,12 @@ node setup-identity.mjs --network mainnet --names mysite123,mysite \
 Send the amount it shows (`--amount`, 0.5 DASH by default) to the address it
 prints. After that, the script needs no more input from you.
 
+The phrase can be typed or pasted. A list with one word per line, numbering
+and commas all work. Letters typed in the Russian keyboard layout are read as
+the Latin letters of the same keys. If the phrase is not valid, the script says
+why by word position, for example "word 3 is not in the BIP39 English list",
+without showing any word, and asks again up to three times.
+
 | Option | Meaning |
 |---|---|
 | `--network` | `mainnet` or `testnet`, required |
