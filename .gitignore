@@ -2,3 +2,5 @@
 node_modules/
 *.wif
 identity*.json
+deploy-key*.json
+setup-identity.*.json
