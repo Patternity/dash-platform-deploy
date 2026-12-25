@@ -85,6 +85,9 @@ Options:
 
 class UserError extends Error {}
 
+// Known once the options are read, for the closing message
+let statePath = null
+
 // ---------------------------------------------------------------- input
 
 let pipedLines = null
@@ -115,8 +118,57 @@ async function ask (question) {
   }
 }
 
-// Nothing typed is echoed, so the phrase does not stay on the screen
-async function askHidden (question) {
+const PHRASE_LENGTHS = new Set([12, 15, 18, 21, 24])
+// The Russian keyboard layout types these letters on the keys of a-z
+const RUSSIAN_LAYOUT = Object.fromEntries([...'йцукенгшщзфывапролдячсмить'].map((char, i) => [char, 'qwertyuiopasdfghjklzxcvbnm'[i]]))
+
+/**
+ * Reads the words of a typed or pasted phrase: terminal escape codes, numbering,
+ * commas and line breaks are separators, and letters typed in the Russian layout
+ * become the Latin letters of the same keys.
+ */
+function phraseWords (raw) {
+  let text = raw.replace(/\x1b\[[0-9;?]*[~A-Za-z]/g, ' ').normalize('NFKC').toLowerCase()
+  const russianLayout = /[а-яё]/.test(text)
+
+  if (russianLayout) {
+    text = [...text].map(char => RUSSIAN_LAYOUT[char] ?? char).join('')
+  }
+
+  return { words: text.split(/[^a-z\u0080-\uffff]+/).filter(Boolean), russianLayout }
+}
+
+// What is wrong with a phrase, told by word positions only so nothing secret reaches the screen
+function checkPhrase (raw) {
+  const { words, russianLayout } = phraseWords(raw)
+  const phrase = words.join(' ')
+  const notes = russianLayout ? ['letters typed in the Russian layout were read as the Latin letters of the same keys'] : []
+
+  if (PHRASE_LENGTHS.has(words.length) && validateMnemonic(phrase, wordlist)) {
+    return { phrase, notes, problem: null }
+  }
+
+  const known = new Set(wordlist)
+  const unknown = words.map((word, index) => known.has(word) ? null : index + 1).filter(index => index != null)
+  const problems = []
+
+  if (!PHRASE_LENGTHS.has(words.length)) {
+    problems.push(`it has ${words.length} word${words.length === 1 ? '' : 's'}; a phrase has 12, 15, 18, 21 or 24`)
+  }
+
+  if (unknown.length > 0) {
+    problems.push(`word${unknown.length === 1 ? '' : 's'} ${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not in the BIP39 English list (a typo, or another language)`)
+  } else if (PHRASE_LENGTHS.has(words.length)) {
+    problems.push('every word is in the BIP39 list, but the checksum does not match: one word is wrong or two are swapped. Electrum seeds are not BIP39 and do not work here')
+  }
+
+  return { phrase: null, notes, problem: problems.join('; ') }
+}
+
+// Nothing typed is echoed, so the phrase does not stay on the screen. For a phrase,
+// Enter finishes only at a full word count, so a list pasted one word per line
+// arrives whole; a second Enter in a row finishes anyway
+async function askHidden (question, { phrase = false } = {}) {
   if (!process.stdin.isTTY) {
     process.stdout.write(question + '\n')
     return await readPipedLine()
@@ -129,6 +181,7 @@ async function askHidden (question) {
 
   return await new Promise((resolve, reject) => {
     let value = ''
+    let afterEnter = false
     const finish = (error) => {
       stdin.off('data', onData)
       stdin.setRawMode(false)
@@ -137,9 +190,34 @@ async function askHidden (question) {
       error == null ? resolve(value) : reject(error)
     }
     const onData = (chunk) => {
-      for (const char of chunk) {
-        if (char === '\r' || char === '\n') return finish()
+      const chars = [...chunk]
+
+      for (let i = 0; i < chars.length; i++) {
+        const char = chars[i]
+
         if (char === '\u0003') return finish(new UserError('Cancelled'))
+
+        if (char === '\r' || char === '\n') {
+          // A pasted \r\n is one line break
+          if (char === '\n' && chars[i - 1] === '\r') continue
+
+          const count = phraseWords(value).words.length
+
+          if (!phrase || PHRASE_LENGTHS.has(count) || afterEnter) return finish()
+
+          value += ' '
+          afterEnter = true
+
+          // Only when typing pauses here, not in the middle of a paste
+          if (count > 0 && i === chars.length - 1) {
+            process.stdout.write(`\r\n   ${count} word${count === 1 ? '' : 's'} so far: type the rest, or press Enter again to check them\r\n`)
+          }
+
+          continue
+        }
+
+        afterEnter = false
+
         if (char === '\u007f' || char === '\b') value = value.slice(0, -1)
         else value += char
       }
@@ -149,6 +227,23 @@ async function askHidden (question) {
     stdin.resume()
     stdin.on('data', onData)
   })
+}
+
+async function readPhrase () {
+  for (let attempt = 1; ; attempt++) {
+    const { phrase, notes, problem } = checkPhrase(await askHidden('\nRecovery phrase (input is hidden): ', { phrase: true }))
+
+    for (const note of notes) console.log(`   Note: ${note}`)
+
+    if (phrase != null) {
+      console.log(`   Phrase accepted: ${phrase.split(' ').length} words`)
+      return phrase
+    }
+
+    if (attempt >= 3 || !process.stdin.isTTY) throw new UserError(`This is not a valid BIP39 recovery phrase: ${problem}`)
+
+    console.log(`   Not a valid BIP39 phrase: ${problem}. Try again (${3 - attempt} attempt${3 - attempt === 1 ? '' : 's'} left).`)
+  }
 }
 
 function parseOptions () {
@@ -914,12 +1009,8 @@ async function main () {
   console.log(`Dash Platform identity setup on ${network}`)
   console.log(`Names: ${options.names.map(name => name + '.dash').join(', ')}`)
 
-  const phrase = (await askHidden('\nRecovery phrase (input is hidden): ')).trim().toLowerCase().split(/\s+/).join(' ')
-
-  if (!validateMnemonic(phrase, wordlist)) {
-    throw new UserError('This is not a valid BIP39 recovery phrase')
-  }
-
+  statePath = options.statePath
+  const phrase = await readPhrase()
   const passphrase = options.passphrase ? await askHidden('BIP39 passphrase (input is hidden): ') : ''
   const seed = mnemonicToSeedSync(phrase, passphrase)
   const keys = new Keys(seed, network)
@@ -1037,6 +1128,8 @@ main().then(() => process.exit(0), (error) => {
     console.error(`\nUnexpected error: ${error?.stack ?? error}`)
   }
 
-  console.error('Progress is kept in the state file; the same command continues from there.')
+  if (statePath != null && existsSync(statePath)) {
+    console.error(`Progress is kept in ${statePath}; the same command continues from there.`)
+  }
   process.exit(1)
 })
